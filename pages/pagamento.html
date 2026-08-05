@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Pagamento - Relíquia</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        /* Libera a rolagem nesta página, já que o style.css global trava com overflow:hidden */
+        html, body {
+            overflow-y: auto !important;
+            height: auto !important;
+            min-height: 100vh;
+        }
+        .metodos-pagamento { display: flex; justify-content: center; gap: 30px; margin-top: 50px; }
+        .opçao {
+            background: #222; border: 2px solid var(--roxo-principal);
+            padding: 30px; border-radius: 20px; cursor: pointer; transition: 0.3s;
+        }
+        .opçao:hover { transform: scale(1.1); background: var(--roxo-principal); }
+        #area-pix { display: none; margin-top: 30px; text-align: center; }
+        #area-cartao { display: none; margin-top: 30px; text-align: center; }
+        .tipo-cartao-btn {
+            background: #222; border: 2px solid var(--roxo-principal); color: #fff;
+            padding: 15px 30px; border-radius: 12px; cursor: pointer; font-weight: bold;
+            margin: 0 10px; transition: 0.3s;
+        }
+        .tipo-cartao-btn.selecionado {
+            background: var(--roxo-principal); border-color: #fff;
+            box-shadow: 0 0 15px var(--roxo-principal);
+        }
+        .campo-cartao {
+            width: 100%; max-width: 320px; padding: 10px; margin: 6px auto;
+            display: block; border-radius: 8px; background: #111;
+            border: 1px solid var(--roxo-claro); color: #fff; box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div style="text-align: center; padding: 50px;">
+        
+        <!-- Caixa de Cálculo de Frete -->
+        <div class="secao-frete" style="text-align: center; max-width: 360px; margin: 0 auto 20px auto; padding: 12px; border: 2px solid var(--roxo-principal); border-radius: 20px; background-color: #222; box-shadow: 0 4px 10px rgba(0,0,0,0.1); position: relative; z-index: 9999; color: #fff;">
+            <h3 style="margin: 0 0 4px 0; font-size: 16px; color: var(--roxo-claro);">Calcular Entrega</h3>
+
+            <p id="endereco-detectado" style="font-size: 12px; margin: 0 0 10px 0; color: #bbb;">
+                Buscando endereço pelo CEP informado no cadastro...
+            </p>
+
+            <input type="text" id="numero-endereco" placeholder="Número da residência" style="width: 90%; padding: 8px; margin-bottom: 10px; border: 1px solid var(--roxo-principal); border-radius: 8px; background-color: #111; color: #fff; text-align: center; font-size: 13px; box-sizing: border-box;">
+           
+            <!-- type="button" impede bugs de recarregamento no navegador -->
+            <button type="button" id="btn-calcular-frete" onclick="calcularFreteTcc()" style="width: 90%; padding: 10px; background-color: var(--roxo-principal); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; display: block; margin: 0 auto; box-sizing: border-box;">Calcular Frete</button>
+
+            <div id="resultado-frete" style="margin-top: 10px; display: none; background-color: #111; padding: 8px; border-radius: 8px; border: 1px solid var(--roxo-principal);">
+                <p style="margin: 3px 0; font-size: 13px; color: #fff;"><strong>Distância real:</strong> <span id="distancia">0.0 km</span></p>
+                <p style="margin: 3px 0; color: #28a745; font-size: 16px;"><strong>Valor do Frete:</strong> <span id="valor-frete">R$ 0,00</span></p>
+            </div>
+        </div>
+
+        <!-- Resumo do Pedido -->
+        <div class="secao-resumo" style="text-align: center; max-width: 360px; margin: 0 auto 20px auto; padding: 15px; border: 2px solid var(--roxo-principal); border-radius: 20px; background-color: #1a1a1a; color: #fff;">
+            <p style="margin: 4px 0; font-size: 15px;">Valor do pedido: <strong id="valor-pedido">R$ 0,00</strong></p>
+            <p style="margin: 4px 0; font-size: 15px;">Valor do frete: <strong id="valor-frete-resumo">R$ 0,00</strong></p>
+            <hr style="border-color: #333; margin: 10px 0;">
+            <p style="margin: 4px 0; font-size: 19px; color: #28a745;">Total a pagar: <strong id="valor-total-geral">R$ 0,00</strong></p>
+        </div>
+
+        <h1 style="color: var(--roxo-claro);">Finalizar Pedido</h1>
+        <p>Escolha como deseja pagar:</p>
+
+        <div class="metodos-pagamento">
+            <div class="opçao" onclick="escolherPagamento('Cartão')">
+                <span style="font-size: 50px;">💳</span>
+                <h3>Cartão</h3>
+            </div>
+            <div class="opçao" onclick="escolherPagamento('PIX')">
+                <span style="font-size: 50px;">📱</span>
+                <h3>PIX</h3>
+            </div>
+        </div>
+
+        <!-- Área do QR Code -->
+        <div id="area-pix" style="display: none;">
+            <h3>Escaneie o QR Code abaixo:</h3>
+            <img id="imagem-qrcode" src="https://qrserver.com" alt="QR Code Pix" style="margin: 10px auto; display: block; border-radius: 10px;">
+            <p style="margin-top: 10px; font-size: 13px; color: #bbb;">Chave PIX (CPF): <strong style="color:#fff;">491.920.028-54</strong></p>
+            <p style="margin-top: 10px;">Aguardando pagamento...</p>
+        </div>
+
+        <!-- Área do Cartão -->
+        <div id="area-cartao">
+            <p style="color: #bbb; font-size: 14px;">Escolha o tipo de cartão:</p>
+            <button type="button" class="tipo-cartao-btn" id="btn-credito" onclick="selecionarTipoCartao('Crédito')">💳 Crédito</button>
+            <button type="button" class="tipo-cartao-btn" id="btn-debito" onclick="selecionarTipoCartao('Débito')">💳 Débito</button>
+
+            <div id="campos-cartao" style="display: none; margin-top: 25px;">
+                <p id="tipo-cartao-selecionado" style="color: var(--roxo-claro); font-weight: bold;"></p>
+                <input type="text" id="numero-cartao" class="campo-cartao" placeholder="Número do cartão" maxlength="19"
+                       oninput="this.value = this.value.replace(/[^0-9]/g,'').replace(/(.{4})/g,'$1 ').trim()">
+                <input type="text" id="nome-cartao" class="campo-cartao" placeholder="Nome impresso no cartão">
+                <div style="display: flex; gap: 10px; max-width: 320px; margin: 6px auto;">
+                    <input type="text" id="validade-cartao" class="campo-cartao" placeholder="Validade (MM/AA)" maxlength="5" style="margin: 0;"
+                           oninput="this.value = this.value.replace(/[^0-9]/g,'').replace(/(\d{2})(\d)/,'$1/$2').slice(0,5)">
+                    <input type="text" id="cvv-cartao" class="campo-cartao" placeholder="CVV" maxlength="3" style="margin: 0;"
+                           oninput="this.value = this.value.replace(/[^0-9]/g,'')">
+                </div>
+                <p style="font-size: 11px; color: #777; margin-top: 8px;">🔒 Ambiente de demonstração — nenhuma transação real é feita.</p>
+            </div>
+        </div>
+
+        <br><br>
+        <button class="botao-reliquia" id="btn-finalizar" style="display: none;" onclick="finalizarTudo()">
+            CONFIRMAR PAGAMENTO
+        </button>
+    </div>
+
+    <script>
+// Endereço da API (mesma usada nas outras páginas)
+const API_URL = 'http://localhost:3000/api';
+
+// 1. PEGA O VALOR REAL DA TELA ANTERIOR
+// Ele busca o total que ficou salvo no carrinho. Se não encontrar nada, assume R$ 50.00 só para não quebrar a tela.
+let valorDosProdutos = parseFloat(localStorage.getItem('valorTotalCarrinho')) || 50.00;
+let valorDoFrete = 0;
+
+// Guarda qual forma de pagamento foi escolhida (Crédito, Débito ou PIX)
+let formaPagamentoEscolhida = null;
+
+// Aqui guarda o endereço (rua, bairro, cidade) que a API do CEP devolver
+let enderecoBase = null;
+
+// Executa assim que a página abre
+document.addEventListener("DOMContentLoaded", function() {
+    atualizarTotalFinal();
+    buscarEnderecoPeloCep();
+});
+
+// NOVA FUNÇÃO: pega o CEP salvo no cadastro e descobre o endereço automaticamente
+async function buscarEnderecoPeloCep() {
+    const cep = localStorage.getItem('cepCliente');
+    const textoDetectado = document.getElementById('endereco-detectado');
+
+    if (!cep) {
+        textoDetectado.innerText = "⚠️ CEP não encontrado. Volte ao cadastro e informe seu CEP.";
+        return;
+    }
+
+    try {
+        // ViaCEP: API gratuita que transforma CEP em endereço
+        const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const dados = await resposta.json();
+
+        if (dados.erro) {
+            textoDetectado.innerText = "⚠️ CEP inválido. Volte ao cadastro e corrija.";
+            return;
+        }
+
+        // Monta o endereço base (sem o número, que o cliente ainda vai digitar)
+        enderecoBase = `${dados.logradouro}, ${dados.bairro}, ${dados.localidade} - ${dados.uf}`;
+        textoDetectado.innerText = `📍 ${enderecoBase} — informe o número abaixo:`;
+
+    } catch (erro) {
+        console.error("Erro ao buscar CEP:", erro);
+        textoDetectado.innerText = "⚠️ Erro ao consultar o CEP. Tente recarregar a página.";
+    }
+}
+
+// Guarda qual tipo de cartão foi escolhido (Crédito ou Débito)
+let tipoCartaoEscolhido = null;
+
+// 2. FUNÇÃO QUE ALTERNA ENTRE MÉTODOS DE PAGAMENTO
+function escolherPagamento(tipo) {
+    document.getElementById('btn-finalizar').style.display = 'inline-block';
+
+    if (tipo === 'PIX') {
+        document.getElementById('area-pix').style.display = 'block';
+        document.getElementById('area-cartao').style.display = 'none';
+        formaPagamentoEscolhida = 'PIX';
+    } else {
+        document.getElementById('area-pix').style.display = 'none';
+        document.getElementById('area-cartao').style.display = 'block';
+        // Reseta a escolha de crédito/débito toda vez que reabrir a área de cartão
+        document.getElementById('campos-cartao').style.display = 'none';
+        document.getElementById('btn-credito').classList.remove('selecionado');
+        document.getElementById('btn-debito').classList.remove('selecionado');
+        tipoCartaoEscolhido = null;
+    }
+}
+
+// NOVA FUNÇÃO: escolhe crédito ou débito e revela os campos do cartão
+function selecionarTipoCartao(tipo) {
+    tipoCartaoEscolhido = tipo;
+    formaPagamentoEscolhida = tipo; // 'Crédito' ou 'Débito'
+
+    document.getElementById('btn-credito').classList.toggle('selecionado', tipo === 'Crédito');
+    document.getElementById('btn-debito').classList.toggle('selecionado', tipo === 'Débito');
+
+    document.getElementById('tipo-cartao-selecionado').innerText = `Pagamento no ${tipo}`;
+    document.getElementById('campos-cartao').style.display = 'block';
+}
+
+// 3. FUNÇÃO DE SUCESSO AO FINALIZAR
+async function finalizarTudo() {
+    const botaoFinalizar = document.getElementById('btn-finalizar');
+
+    // Se a área de cartão estiver visível, valida se os campos foram preenchidos (demonstração)
+    const areaCartaoVisivel = document.getElementById('area-cartao').style.display === 'block';
+
+    if (areaCartaoVisivel) {
+        if (!tipoCartaoEscolhido) {
+            alert('Escolha se o pagamento será no Crédito ou Débito.');
+            return;
+        }
+        const numero = document.getElementById('numero-cartao').value.replace(/\s/g, '');
+        const nome = document.getElementById('nome-cartao').value;
+        const validade = document.getElementById('validade-cartao').value;
+        const cvv = document.getElementById('cvv-cartao').value;
+
+        if (numero.length < 16 || nome.trim() === '' || validade.length < 5 || cvv.length < 3) {
+            alert('Preencha todos os dados do cartão para simular o pagamento.');
+            return;
+        }
+    }
+
+    const clienteId = localStorage.getItem('clienteId');
+    if (!clienteId) {
+        alert('⚠️ Não encontramos seu cadastro. Volte e refaça o cadastro antes de pagar.');
+        return;
+    }
+
+    // Recupera o carrinho completo (com os IDs dos produtos) salvo na tela do menu
+    const carrinhoSalvo = JSON.parse(localStorage.getItem('carrinhoAtual') || '[]');
+
+    if (carrinhoSalvo.length === 0) {
+        alert('⚠️ Não encontramos os itens do seu pedido. Volte ao menu e monte o carrinho novamente.');
+        return;
+    }
+
+    // Monta a lista de itens no formato que a API espera
+    const itensParaApi = carrinhoSalvo.map(item => ({
+        produtoId: item.produtoId,
+        nomeProduto: item.nome,
+        precoUnitario: item.preco,
+        quantidade: 1
+    }));
+
+    botaoFinalizar.disabled = true;
+    botaoFinalizar.innerText = 'ENVIANDO PEDIDO...';
+
+    try {
+        const resposta = await fetch(`${API_URL}/pedidos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                clienteId: Number(clienteId),
+                valorProdutos: valorDosProdutos,
+                valorFrete: valorDoFrete,
+                formaPagamento: formaPagamentoEscolhida || 'PIX',
+                itens: itensParaApi
+            })
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok) {
+            alert('⚠️ ' + (resultado.erro || 'Erro ao registrar o pedido no servidor.'));
+            botaoFinalizar.disabled = false;
+            botaoFinalizar.innerText = 'CONFIRMAR PAGAMENTO';
+            return;
+        }
+
+        alert(`🎉 Pedido #${resultado.pedidoId} enviado com sucesso para a cozinha da Relíquia! (simulação — nenhuma transação real foi feita)`);
+        localStorage.clear();
+        window.location.href = '../index.html';
+
+    } catch (erro) {
+        console.error('Erro ao registrar pedido:', erro);
+        alert('⚠️ Não foi possível conectar ao servidor. Verifique se o back-end está rodando (npm start).');
+        botaoFinalizar.disabled = false;
+        botaoFinalizar.innerText = 'CONFIRMAR PAGAMENTO';
+    }
+}
+
+// 4. FUNÇÃO DO FRETE REAL E DINÂMICO (CORRIGIDA)
+async function calcularFreteTcc() {
+    const numero = document.getElementById("numero-endereco").value;
+
+    if (!enderecoBase) {
+        alert("Ainda não foi possível identificar seu endereço pelo CEP. Aguarde ou volte ao cadastro.");
+        return;
+    }
+
+    if (!numero || numero.trim() === "") {
+        alert("Por favor, digite o número da residência antes de calcular.");
+        return;
+    }
+
+    // Junta o endereço encontrado pelo CEP com o número digitado pelo cliente
+    const enderecoCompleto = `${enderecoBase}, ${numero}`;
+
+    try {
+        // API de busca (Nominatim/OpenStreetMap) - URL corrigida com o caminho correto
+        const urlBusca = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(enderecoCompleto)}`;
+        const resBusca = await fetch(urlBusca);
+        const dadosBusca = await resBusca.json();
+
+        if (!dadosBusca || dadosBusca.length === 0) {
+            alert("Endereço não encontrado. Verifique se o número está correto.");
+            return;
+        }
+
+        // Pega as coordenadas reais do cliente
+        const latCliente = dadosBusca[0].lat;
+        const lonCliente = dadosBusca[0].lon;
+
+        // Endereço de origem da loja (de onde o pedido sai):
+        // Rua Diadema, 553 - Cidade São Jorge, Santo André - SP, CEP 09111-510
+        const LAT_LOJA = -23.6707247;
+        const LON_LOJA = -46.4902917;
+
+        // API de rota (OSRM) - URL corrigida com o caminho correto do serviço
+        const urlRota = `https://router.project-osrm.org/route/v1/driving/${lonCliente},${latCliente};${LON_LOJA},${LAT_LOJA}?overview=false`;
+        const resRota = await fetch(urlRota);
+        const dadosRota = await resRota.json();
+
+        if (dadosRota.code === "Ok" && dadosRota.routes && dadosRota.routes.length > 0) {
+            const distanciaKm = dadosRota.routes[0].distance / 1000;
+            
+            // Regra de preço real: R$ 5,00 base fixa + R$ 2,00 por quilômetro real rodado
+            const taxaBase = 5.00;
+            const valorPorKm = 2.00;
+            valorDoFrete = taxaBase + (distanciaKm * valorPorKm);
+
+            // Atualiza os textos da sua caixinha de frete original
+            document.getElementById("distancia").innerText = distanciaKm.toFixed(1) + " km";
+            document.getElementById("valor-frete").innerText = valorDoFrete.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            
+            // Exibe a caixinha com os resultados
+            document.getElementById("resultado-frete").style.display = "block";
+            
+            // Atualiza a soma total na tela e no QR Code
+            atualizarTotalFinal();
+
+        } else {
+            alert("Não foi possível traçar uma rota de entrega para este endereço.");
+        }
+
+    } catch (erro) {
+        console.error("Erro no cálculo do frete:", erro);
+        alert("Erro ao conectar com o servidor de mapas. Digite o endereço novamente.");
+    }
+}
+
+// 5. FUNÇÃO QUE SOMA TUDO E ATUALIZA O QR CODE DO PIX
+function atualizarTotalFinal() {
+    const valorTotalGeral = valorDosProdutos + valorDoFrete;
+
+    // Preenche o resumo do pedido na tela
+    document.getElementById("valor-pedido").innerText = valorDosProdutos.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.getElementById("valor-frete-resumo").innerText = valorDoFrete.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.getElementById("valor-total-geral").innerText = valorTotalGeral.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    // Atualiza o link do seu QR Code do PIX com a chave CPF e o valor final somado
+    const imgQrCode = document.getElementById("imagem-qrcode");
+    if (imgQrCode) {
+        const chavePixCPF = "49192002854";
+        const textoQrCode = `Chave PIX (CPF): ${chavePixCPF} - Relíquia dos Lanches - Valor: R$ ${valorTotalGeral.toFixed(2)}`;
+        imgQrCode.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(textoQrCode)}`;
+    }
+    
+    console.log("Total Atualizado da Compra: R$ " + valorTotalGeral.toFixed(2));
+}
+
+    </script>
+</body>
+</html>

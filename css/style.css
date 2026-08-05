@@ -1,0 +1,33 @@
+:root {
+    --preto-fundo: #0a0a0a;
+    --roxo-principal: #6a0dad; /* Roxo Gengar */
+    --roxo-claro: #9d4edd;
+    --branco: #ffffff;
+    --laranja-fogo: #ff8c00;
+}
+
+body {
+    background-color: var(--preto-fundo);
+    color: var(--branco);
+    font-family: 'Arial', sans-serif;
+    margin: 0;
+    overflow: hidden
+    
+}
+
+.botao-reliquia {
+    background-color: var(--roxo-principal);
+    color: white;
+    border: none;
+    padding: 20px 40px;
+    font-size: 1.5rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 0 15px var(--roxo-claro);
+}
+
+.botao-reliquia:hover {
+    background-color: var(--roxo-claro);
+    transform: scale(1.05);
+}

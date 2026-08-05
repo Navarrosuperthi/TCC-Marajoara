@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Relíquia dos Lanches - Início</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* TELA PRINCIPAL  */
+        .tela-inicio {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #050505;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Fundo Animado com Lanches */
+        .fundo-animado {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .item-flutuante {
+            position: absolute;
+            font-size: 45px;
+            opacity: 0.15;
+            animation: mover linear infinite;
+        }
+
+        @keyframes mover {
+            from { transform: translateY(110vh) rotate(0deg); }
+            to { transform: translateY(-10vh) rotate(360deg); }
+        }
+
+        /* Logo do Gengar */
+        .logo-gengar {
+            width: 280px;
+            z-index: 2;
+            animation: flutuar 3s ease-in-out infinite;
+        }
+
+        @keyframes flutuar {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Botões Iniciais */
+        .botao-reliquia-inicio {
+            position: relative;
+            top: -60px;
+            z-index: 3;
+            padding: 20px 50px;
+        }
+
+        .botao-sobre {
+            position: relative;
+            top: -40px;
+            background: transparent;
+            color: var(--roxo-claro);
+            border: 1px solid var(--roxo-claro);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            z-index: 3;
+            transition: 0.3s;
+        }
+
+        .botao-sobre:hover {
+            background: rgba(157, 78, 221, 0.1);
+            transform: scale(1.05);
+        }
+
+        /* PAINEL SOBRE NÓS */
+        #painel-sobre {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            width: 100%;
+            height: 85vh;
+            background: rgba(10, 10, 10, 0.98);
+            border-top: 3px solid var(--roxo-principal);
+            border-radius: 40px 40px 0 0;
+            z-index: 100;
+            transition: bottom 0.6s cubic-bezier(0.17, 0.84, 0.44, 1);
+            padding: 40px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            color: white;
+        }
+
+        #painel-sobre.ativo {
+            bottom: 0;
+        }
+
+        /* Trava do Layout 2x2 */
+        .grid-equipe {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            width: 95%;
+            max-width: 1600px;
+            margin: 50px auto;
+        }
+
+        .membro-card {
+            background: #1a1a1a;
+            padding: 50px;
+            border-radius: 40px;
+            border: 1px solid #333;
+            text-align: center;
+            box-sizing: border-box;
+            min-width: 600px;
+            width: 100%;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Fotos do CEO, Chef e Gerente */
+        .foto-membro {
+            width: 380px;
+            height: 380px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 6px solid var(--roxo-principal);
+            display: block;
+            margin: 0 auto 25px auto;
+            box-shadow: 0 0 40px rgba(106, 13, 173, 0.7);
+        }
+
+        /* Fotos da Dupla de Devs */
+        .foto-membro-dupla {
+            width: 280px;
+            height: 280px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 5px solid var(--roxo-claro);
+            box-shadow: 0 0 35px rgba(157, 78, 221, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="tela-inicio">
+        <!-- Chuva de Lanches ao Fundo -->
+        <div class="fundo-animado">
+            <span class="item-flutuante" style="left: 5%; animation-duration: 7s;">🍔</span>
+            <span class="item-flutuante" style="left: 25%; animation-duration: 11s;">🍟</span>
+            <span class="item-flutuante" style="left: 45%; animation-duration: 9s;">🥤</span>
+            <span class="item-flutuante" style="left: 65%; animation-duration: 13s;">🍔</span>
+            <span class="item-flutuante" style="left: 85%; animation-duration: 10s;">🍦</span>
+        </div>
+
+        <!-- Logo do Gengar -->
+        <img src="logo.png" alt="Relíquia dos Lanches" class="logo-gengar">
+        
+        <!-- Botão Entrar -->
+        <button class="botao-reliquia botao-reliquia-inicio" onclick="window.location.href='pages/cadastro.html'">
+            TOQUE PARA COMEÇAR
+        </button>
+
+        <!-- Botão Sobre Nós -->
+        <button class="botao-sobre" onclick="abrirSobre()">Um pouco sobre nós</button>
+    </div>
+
+    <!-- PAINEL SOBRE NÓS (CORTINA) -->
+    <div id="painel-sobre">
+        <button onclick="fecharSobre()" style="float: right; background: none; border: none; color: var(--roxo-claro); font-size: 2.5rem; cursor: pointer;">&times;</button>
+        
+        <h1 style="color: var(--roxo-claro); font-size: 2.5rem; text-align: center;">A História da Relíquia</h1>
+        <p style="font-size: 1.1rem; max-width: 800px; margin: 0 auto; line-height: 1.6; color: #bbb; text-align: center;">
+            Fundada em 2026, a Relíquia dos Lanches não é apenas uma hamburgueria, é
+        o ponto de encontro de todas as lendas. Nossa missão é trazer sabores
+        totalmente originais e unicos, para deixar sua resenha com a nossa cara.
+        Nossa história começa com um grupo de amigos que tem a brilhante ideia
+        de abrir um negócio na qual traria o publico alvo rapidamente e
+        engajaria nosso comércio de não apenas lanches, mas tambem porções, sobremesas e bebidas,
+        a grande parte do Brasil. Logo abaixo está o
+        papel principal de cada um de nós para o nosso projeto brilhar.
+        </p>
+
+        <!-- Grade de Funcionários 2x2 -->
+        <div class="grid-equipe">
+            
+            <!-- FILA DE CIMA -->
+            <!-- 1. CEO -->
+            <div class="membro-card">
+                <img src="assets/fundador.jpg" class="foto-membro" alt="Fundador">
+                <h2>CEO</h2>
+                <p style="color: var(--roxo-claro);">Fundador & CEO</p>
+            </div>
+
+            <!-- 2. CHEF -->
+            <div class="membro-card">
+                <img src="assets/chefe.jpg" class="foto-membro" alt="Chef">
+                <h2>Mestre Cuca</h2>
+                <p style="color: var(--roxo-claro);">Chef Executivo</p>
+            </div>
+
+            <!-- FILA DE BAIXO -->
+            <!-- 3. DEVS -->
+            <div class="membro-card">
+                <div style="display: flex; justify-content: center; gap: 20px;">
+                    <img src="assets/dev1.jpg" class="foto-membro-dupla" alt="Desenvolvedor 1">
+                    <img src="assets/dev2.jpg" class="foto-membro-dupla" alt="Desenvolvedor 2">
+                </div>
+                <h2 style="margin-top: 20px;">Equipe Tech</h2>
+                <p style="color: var(--roxo-claro);">Desenvolvedores Full Stack</p>
+            </div>
+
+            <!-- 4. GERENTE -->
+            <div class="membro-card">
+                <img src="assets/gerente.jpg" class="foto-membro" alt="Gerente">
+                <h2>Gerente</h2>
+                <p style="color: var(--roxo-claro);">Gerente das Unidades</p>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Scripts de Controle -->
+    <script>
+        function abrirSobre() {
+            document.getElementById('painel-sobre').classList.add('ativo');
+        }
+        function fecharSobre() {
+            document.getElementById('painel-sobre').classList.remove('ativo');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro - Relíquia</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .container-cadastro {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #050505;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Itens Flutuando no Fundo */
+        .fundo-animado {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .item-flutuante {
+            position: absolute;
+            font-size: 50px;
+            opacity: 0.2;
+            animation: mover linear infinite;
+        }
+
+        @keyframes mover {
+            from { transform: translateY(110vh) rotate(0deg); }
+            to { transform: translateY(-10vh) rotate(360deg); }
+        }
+
+        .card-cadastro {
+            background: rgba(21, 21, 21, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid var(--roxo-principal);
+            text-align: center;
+            width: 350px;
+            z-index: 1; /* Fica na frente dos lanches */
+            box-shadow: 0 0 30px rgba(106, 13, 173, 0.3);
+        }
+
+        .input-reliquia {
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            background: #000;
+            border: 1px solid var(--roxo-claro);
+            color: white;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-cadastro">
+        <!-- Elementos decorativos no fundo -->
+        <div class="fundo-animado">
+            <span class="item-flutuante" style="left: 10%; animation-duration: 8s;">🍔</span>
+            <span class="item-flutuante" style="left: 30%; animation-duration: 12s;">🍟</span>
+            <span class="item-flutuante" style="left: 70%; animation-duration: 10s;">🥤</span>
+            <span class="item-flutuante" style="left: 85%; animation-duration: 15s;">🍔</span>
+            <span class="item-flutuante" style="left: 50%; animation-duration: 9s;">🍦</span>
+        </div>
+
+        <div class="card-cadastro">
+            <h2 style="color: var(--roxo-claro); margin-top: 0;">Identificação</h2>
+            
+            <input type="text" id="nome-usuario" class="input-reliquia" placeholder="Seu nome">
+            <input type="number" id="idade-usuario" class="input-reliquia" placeholder="Sua idade">
+            
+            <!-- Campo de CEP com travas -->
+            <input type="text" id="cep-usuario" class="input-reliquia" 
+                   placeholder="CEP" 
+                   maxlength="8" 
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+
+            <span id="msg-erro" style="color: #ff4444; font-size: 0.8rem; display: none; margin-bottom: 10px;"></span>
+
+            <button type="button" class="botao-reliquia" onclick="validarEntrada()" style="width: 100%;">
+                ENTRAR
+            </button>
+        </div>
+      
+    </div>
+
+    <script>
+        // Endereço da sua API 
+        const API_URL = 'http://localhost:3000/api';
+
+        async function validarEntrada() {
+            const nome = document.getElementById('nome-usuario').value;
+            const idade = parseInt(document.getElementById('idade-usuario').value);
+            const cep = document.getElementById('cep-usuario').value;
+            const msgErro = document.getElementById('msg-erro');
+            const botao = document.querySelector('.botao-reliquia');
+            msgErro.style.display = 'none';
+
+            if (nome.trim() === "" || cep.length !== 8) {
+                msgErro.innerText = "⚠️ Campo invalido, verifique se as informações estão corretas!";
+                msgErro.style.display = 'block';
+                return;
+            }
+
+            if (isNaN(idade) || idade < 18) {
+                msgErro.innerText = "🚫 Você precisa ter +18 anos.";
+                msgErro.style.display = 'block';
+                return;
+            }
+
+            // Trava o botão enquanto verifica o CEP na API, pra não deixar o cliente clicar 2x
+            botao.disabled = true;
+            botao.innerText = "VERIFICANDO CEP...";
+
+            try {
+                const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+                const dados = await resposta.json();
+
+                if (dados.erro) {
+                    msgErro.innerText = "⚠️ Esse CEP não existe. Verifique e tente novamente.";
+                    msgErro.style.display = 'block';
+                    botao.disabled = false;
+                    botao.innerText = "ENTRAR";
+                    return;
+                }
+
+                // CEP válido: agora salva o cliente de verdade no banco de dados, pela API
+                botao.innerText = "CADASTRANDO...";
+
+                const respostaApi = await fetch(`${API_URL}/clientes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nome,
+                        idade,
+                        cep,
+                        logradouro: dados.logradouro,
+                        bairro: dados.bairro,
+                        cidade: dados.localidade,
+                        uf: dados.uf
+                    })
+                });
+
+                const resultadoApi = await respostaApi.json();
+
+                if (!respostaApi.ok) {
+                    msgErro.innerText = "⚠️ " + (resultadoApi.erro || "Erro ao cadastrar no servidor.");
+                    msgErro.style.display = 'block';
+                    botao.disabled = false;
+                    botao.innerText = "ENTRAR";
+                    return;
+                }
+
+                // Guarda só o essencial no navegador, pra saber quem é o cliente nas próximas telas
+                localStorage.setItem('clienteId', resultadoApi.clienteId);
+                localStorage.setItem('nomeCliente', nome);
+                localStorage.setItem('cepCliente', cep);
+                window.location.href = 'menu.html';
+
+            } catch (erro) {
+                console.error("Erro ao verificar o CEP ou cadastrar cliente:", erro);
+                msgErro.innerText = "⚠️ Não foi possível conectar ao servidor. Verifique sua internet, ou se o back-end está rodando (npm start).";
+                msgErro.style.display = 'block';
+                botao.disabled = false;
+                botao.innerText = "ENTRAR";
+            }
+        }
+    </script>
+</body>
+</html>
