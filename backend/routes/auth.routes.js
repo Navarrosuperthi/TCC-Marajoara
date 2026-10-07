@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const jsonWebToken = require('jsonwebtoken');
 const pool = require('../config/db');
 
 // POST /api/auth/login  -> login do administrador
@@ -29,7 +29,7 @@ router.post('/login', async (req, res) => {
         }
 
         // Gera o token JWT, válido por 8 horas
-        const token = jwt.sign(
+        const token = jsonWebToken.sign(
             { id: admin.id, usuario: admin.usuario },
             process.env.JWT_SECRET,
             { expiresIn: '8h' }

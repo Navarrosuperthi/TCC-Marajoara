@@ -1,6 +1,6 @@
 // Middleware que protege rotas de admin.
 // Verifica se o token JWT enviado no cabeçalho "Authorization" é válido.
-const jwt = require('jsonwebtoken');
+const jsonWebToken = require('jsonwebtoken');
 
 function verificarTokenAdmin(req, res, next) {
     const cabecalho = req.headers['authorization'];
@@ -16,7 +16,7 @@ function verificarTokenAdmin(req, res, next) {
         return res.status(401).json({ erro: 'Token mal formatado.' });
     }
 
-    jwt.verify(token, process.env.JWT_SECRET, (erro, dadosAdmin) => {
+    jsonWebToken.verify(token, process.env.JWT_SECRET, (erro, dadosAdmin) => {
         if (erro) {
             return res.status(403).json({ erro: 'Token inválido ou expirado. Faça login novamente.' });
         }
